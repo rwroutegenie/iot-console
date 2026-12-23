@@ -80,8 +80,8 @@ def test_tree_model_and_dialog_smoke():
     if not available("PyQt6.QtWebEngineWidgets") and not available("PyQt5.QtWebEngineWidgets"):
         pytest.skip("no Qt binding installed")
     code = (
-        "from device_console.desktop.qt_compat import QtWidgets\n"
-        "app = QtWidgets.QApplication([])\n"
+        "from device_console.desktop.qt_compat import create_application\n"
+        "app = create_application([])\n"
         "from device_console.core.models import Device\n"
         "from device_console.core.store import DeviceStore\n"
         "from device_console.core.tree import TreeService\n"

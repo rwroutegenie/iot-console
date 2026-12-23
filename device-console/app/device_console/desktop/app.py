@@ -12,7 +12,7 @@ from ..core.logging_setup import configure_logging
 from ..core.settings import Settings, SettingsFile, default_data_dir
 from ..core.store import DeviceStore
 from ..core.vault import CredentialVault, NullVault, PassphraseVault, WrongPassphraseError
-from .qt_compat import IS_QT6, QT_API, Qt, QtCore, QtGui, QtWidgets, qenum
+from .qt_compat import QT_API, QtGui, create_application, qenum
 
 
 def apply_theme(app: Any, theme: str) -> None:
@@ -72,9 +72,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     log = logging.getLogger("device_console.desktop")
     log.info("starting with %s", QT_API)
 
-    if not IS_QT6:
-        QtCore.QCoreApplication.setAttribute(qenum(Qt, "ApplicationAttribute", "AA_ShareOpenGLContexts"))
-    app = QtWidgets.QApplication(sys.argv[:1])
+    app = create_application(sys.argv[:1])
     app.setApplicationName("Device Web Console")
     apply_theme(app, settings.theme)
     vault = unlock_vault(data_dir / "vault.json")

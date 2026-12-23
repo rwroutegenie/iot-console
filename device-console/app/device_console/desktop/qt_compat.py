@@ -107,3 +107,10 @@ def global_pos(event: Any) -> Any:
     if hasattr(event, "globalPosition"):
         return event.globalPosition().toPoint()
     return event.globalPos()
+
+
+def create_application(argv: Any) -> Any:
+    """Create the QApplication. PyQt5 + WebEngine needs shared GL contexts set first."""
+    if not IS_QT6:
+        QtCore.QCoreApplication.setAttribute(qenum(Qt, "ApplicationAttribute", "AA_ShareOpenGLContexts"))
+    return QtWidgets.QApplication(argv)
