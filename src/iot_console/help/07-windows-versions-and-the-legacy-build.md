@@ -11,4 +11,4 @@ The legacy build is made with Python 3.8, the last Python release that officiall
 
 macOS and Linux have only the PyQt6 build.
 
-The same source runs under both Qt versions through `device_console.desktop.qt_compat`, which tries PyQt6 first and falls back to PyQt5.
+The same source runs under both Qt versions through `iot_console.desktop.qt_compat`, which tries PyQt6 first and falls back to PyQt5.

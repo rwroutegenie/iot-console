@@ -70,7 +70,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings_file = settings_file
         self.tree = TreeService(store)
         self.states: Dict[str, str] = {}
-        self.setWindowTitle("Device Web Console")
+        self.setWindowTitle("IoT Console")
         self.resize(1300, 800)
 
         self.model = DeviceTreeModel()
@@ -169,7 +169,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return None
 
     def _warn(self, message: str) -> None:
-        QtWidgets.QMessageBox.warning(self, "Device Web Console", message)
+        QtWidgets.QMessageBox.warning(self, "IoT Console", message)
 
     def _on_clicked(self, _index: Any) -> None:
         device = self.selected_device()
@@ -416,7 +416,7 @@ class MainWindow(QtWidgets.QMainWindow):
         QtWidgets.QMessageBox.about(
             self,
             "About",
-            "Device Web Console {}\nManage WLED, Tasmota, ESPHome and Shelly devices through their own web UIs.".format(
+            "IoT Console {}\nManage WLED, Tasmota, ESPHome and Shelly devices through their own web UIs.".format(
                 __version__
             ),
         )

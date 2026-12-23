@@ -19,7 +19,9 @@ File > Discover devices scans with mDNS (`_wled`, `_esphomelib`, `_shelly` and `
 
 ## Logs
 
-The log file is shown in Settings. By default it is `logs/device-console.log` in the data folder (`%APPDATA%\DeviceConsole` on Windows). Set the log level to `debug` for more detail.
+The log file is shown in Settings. By default it is `logs/iot-console.log` in the data folder (`%APPDATA%\IoTConsole` on Windows). Set the log level to `debug` for more detail.
+
+The app used to be called Device Web Console. On first start it moves the old `DeviceConsole` data folder to the new name. Close the old app first. If the folder cannot be moved, the app keeps using the old one and tries again next time.
 
 ## Scan network
 

@@ -9,13 +9,13 @@ import pytest
 APP_DIR = Path(__file__).resolve().parents[1] / "src"
 
 UI_MODULES = [
-    "device_console.desktop.qt_compat",
-    "device_console.desktop.icons",
-    "device_console.desktop.tree_widget",
-    "device_console.desktop.browser_pane",
-    "device_console.desktop.dialogs",
-    "device_console.desktop.main_window",
-    "device_console.desktop.app",
+    "iot_console.desktop.qt_compat",
+    "iot_console.desktop.icons",
+    "iot_console.desktop.tree_widget",
+    "iot_console.desktop.browser_pane",
+    "iot_console.desktop.dialogs",
+    "iot_console.desktop.main_window",
+    "iot_console.desktop.app",
 ]
 
 
@@ -30,7 +30,7 @@ def run_python(code: str, **extra_env: str):
     env = dict(os.environ)
     env["PYTHONPATH"] = str(APP_DIR)
     env["QT_QPA_PLATFORM"] = "offscreen"
-    env.pop("DEVICE_CONSOLE_QT_API", None)
+    env.pop("IOT_CONSOLE_QT_API", None)
     env.update(extra_env)
     return subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120)
 
@@ -46,10 +46,10 @@ def test_all_ui_modules_import(api, package, expected):
         "import importlib\n"
         "for name in {!r}:\n"
         "    importlib.import_module(name)\n"
-        "from device_console.desktop import qt_compat\n"
+        "from iot_console.desktop import qt_compat\n"
         "print(qt_compat.QT_API)\n"
     ).format(UI_MODULES)
-    result = run_python(code, DEVICE_CONSOLE_QT_API=api)
+    result = run_python(code, IOT_CONSOLE_QT_API=api)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == expected
 
@@ -60,7 +60,7 @@ def test_falls_back_to_pyqt5_when_pyqt6_missing():
     code = (
         "import sys\n"
         "sys.modules['PyQt6'] = None\n"
-        "from device_console.desktop import qt_compat\n"
+        "from iot_console.desktop import qt_compat\n"
         "print(qt_compat.QT_API)\n"
     )
     result = run_python(code)
@@ -71,7 +71,7 @@ def test_falls_back_to_pyqt5_when_pyqt6_missing():
 def test_prefers_pyqt6():
     if not available("PyQt6.QtWebEngineWidgets"):
         pytest.skip("PyQt6 is not installed")
-    result = run_python("from device_console.desktop import qt_compat\nprint(qt_compat.QT_API)\n")
+    result = run_python("from iot_console.desktop import qt_compat\nprint(qt_compat.QT_API)\n")
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "PyQt6"
 
@@ -80,13 +80,13 @@ def test_tree_model_and_dialog_smoke():
     if not available("PyQt6.QtWebEngineWidgets") and not available("PyQt5.QtWebEngineWidgets"):
         pytest.skip("no Qt binding installed")
     code = (
-        "from device_console.desktop.qt_compat import create_application\n"
+        "from iot_console.desktop.qt_compat import create_application\n"
         "app = create_application([])\n"
-        "from device_console.core.models import Device\n"
-        "from device_console.core.store import DeviceStore\n"
-        "from device_console.core.tree import TreeService\n"
-        "from device_console.desktop.tree_widget import DeviceTreeModel, DeviceTreeView\n"
-        "from device_console.desktop.dialogs import DeviceDialog, DiscoveryDialog, HelpDialog, ScanDialog\n"
+        "from iot_console.core.models import Device\n"
+        "from iot_console.core.store import DeviceStore\n"
+        "from iot_console.core.tree import TreeService\n"
+        "from iot_console.desktop.tree_widget import DeviceTreeModel, DeviceTreeView\n"
+        "from iot_console.desktop.dialogs import DeviceDialog, DiscoveryDialog, HelpDialog, ScanDialog\n"
         "store = DeviceStore(':memory:')\n"
         "tree = TreeService(store)\n"
         "group = tree.add_group('Lounge')\n"
@@ -117,12 +117,12 @@ def test_tree_keeps_collapsed_groups_collapsed_across_reloads():
     if not available("PyQt6.QtWebEngineWidgets") and not available("PyQt5.QtWebEngineWidgets"):
         pytest.skip("no Qt binding installed")
     code = (
-        "from device_console.desktop.qt_compat import create_application\n"
+        "from iot_console.desktop.qt_compat import create_application\n"
         "app = create_application([])\n"
-        "from device_console.core.models import Device\n"
-        "from device_console.core.store import DeviceStore\n"
-        "from device_console.core.tree import TreeService\n"
-        "from device_console.desktop.tree_widget import DeviceTreeModel, DeviceTreeView\n"
+        "from iot_console.core.models import Device\n"
+        "from iot_console.core.store import DeviceStore\n"
+        "from iot_console.core.tree import TreeService\n"
+        "from iot_console.desktop.tree_widget import DeviceTreeModel, DeviceTreeView\n"
         "store = DeviceStore(':memory:')\n"
         "tree = TreeService(store)\n"
         "group = tree.add_group('Lounge')\n"

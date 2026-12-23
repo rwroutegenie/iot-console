@@ -1,7 +1,7 @@
 import pytest
 
-from device_console.core.models import Device, DeviceType, Group
-from device_console.core.store import DeviceStore, NotFoundError
+from iot_console.core.models import Device, DeviceType, Group
+from iot_console.core.store import DeviceStore, NotFoundError
 
 
 @pytest.fixture

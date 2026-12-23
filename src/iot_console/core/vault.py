@@ -19,6 +19,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from .models import Device
 
 DEFAULT_ITERATIONS = 600_000
+# Stored inside existing vaults: keep the old app name, or they stop unlocking.
 _CHECK_PLAINTEXT = b"device-console-vault-v1"
 
 

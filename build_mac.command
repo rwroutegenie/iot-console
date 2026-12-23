@@ -1,5 +1,5 @@
 #!/bin/bash
-# Double-click in Finder (or run ./build_mac.command) to build DeviceConsole.app.
+# Double-click in Finder (or run ./build_mac.command) to build IoTConsole.app.
 set -e
 cd "$(dirname "$0")"
 
@@ -16,11 +16,11 @@ source .venv-mac/bin/activate
 
 python -m pip install --upgrade pip
 python -m pip install -r requirements-desktop.txt
-python packaging/build_desktop.py --name DeviceConsole --qt pyqt6
+python packaging/build_desktop.py --name IoTConsole --qt pyqt6
 
 echo
-echo "Built: $(pwd)/dist/DeviceConsole.app"
+echo "Built: $(pwd)/dist/IoTConsole.app"
 echo "If macOS says the app is damaged or from an unidentified developer, run:"
-echo "  xattr -dr com.apple.quarantine dist/DeviceConsole.app"
+echo "  xattr -dr com.apple.quarantine dist/IoTConsole.app"
 open dist
 read -r -p "Press Return to close."

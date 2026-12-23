@@ -1,4 +1,4 @@
-from device_console import helpdocs
+from iot_console import helpdocs
 
 
 def test_pages_present():

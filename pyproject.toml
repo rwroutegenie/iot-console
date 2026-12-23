@@ -1,18 +1,18 @@
 [project]
-name = "device-console"
+name = "iot-console"
 version = "0.1.0"
 description = "Manage smart devices through their own web UIs"
 requires-python = ">=3.8"
 dependencies = ["cryptography"]
 
 [project.scripts]
-device-console = "device_console.desktop.app:main"
+iot-console = "iot_console.desktop.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-device_console = ["help/*.md"]
+iot_console = ["help/*.md"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -37,6 +37,6 @@ check_untyped_defs = true
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = "device_console.desktop.*"
+module = "iot_console.desktop.*"
 disallow_subclassing_any = false
 disallow_any_generics = false

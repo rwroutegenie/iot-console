@@ -1,4 +1,4 @@
-# Device Web Console
+# IoT Console
 
 A desktop app (Windows, macOS, Linux) that manages WLED, Tasmota, ESPHome and Shelly devices through their own web UIs. A tree of groups and devices sits on the left; the selected device's web page is embedded on the right. PyQt6 with QtWebEngine, one isolated browser profile per device. A PyQt5 build exists for Windows Server 2012 / 2012 R2.
 
@@ -9,15 +9,15 @@ pip install -r requirements-desktop.txt
 python run_desktop.py
 ```
 
-Double-click a device to connect. Right-click for Connect, Disconnect, Open in external browser, Edit, Delete and Refresh status. Help (F1) has the full guide, built from `src/device_console/help/*.md`.
+Double-click a device to connect. Right-click for Connect, Disconnect, Open in external browser, Edit, Delete and Refresh status. Help (F1) has the full guide, built from `src/iot_console/help/*.md`.
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
-| `src/device_console/core/` | Device store (SQLite), tree model, credential vault, reachability checks. No Qt imports |
-| `src/device_console/desktop/` | PyQt frontend. Only `qt_compat.py` imports PyQt; it tries PyQt6 first and falls back to PyQt5 |
-| `src/device_console/help/` | Help pages in Markdown |
+| `src/iot_console/core/` | Device store (SQLite), tree model, credential vault, reachability checks. No Qt imports |
+| `src/iot_console/desktop/` | PyQt frontend. Only `qt_compat.py` imports PyQt; it tries PyQt6 first and falls back to PyQt5 |
+| `src/iot_console/help/` | Help pages in Markdown |
 | `tests/`, `packaging/`, `.github/workflows/` | Tests, PyInstaller build script, CI |
 
 ## Develop
@@ -31,7 +31,7 @@ mypy
 
 ## Builds
 
-`desktop-build.yml` builds Windows (PyQt6), Windows legacy (PyQt5, Python 3.8, named `DeviceConsole-LEGACY-win2012-pyqt5-x64`), macOS and Linux. Run it from the Actions tab or push a `v*` tag to attach the builds to a release. Signing and notarisation are manual steps, described in the help.
+`desktop-build.yml` builds Windows (PyQt6), Windows legacy (PyQt5, Python 3.8, named `IoTConsole-LEGACY-win2012-pyqt5-x64`), macOS and Linux. Run it from the Actions tab or push a `v*` tag to attach the builds to a release. Signing and notarisation are manual steps, described in the help.
 
 ## Windows Server 2012 / 2012 R2
 

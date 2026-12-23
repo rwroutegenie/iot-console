@@ -1,8 +1,8 @@
 import pytest
 
-from device_console.core.models import Device
-from device_console.core.store import DeviceStore
-from device_console.core.tree import DEVICE, GROUP, TreeService
+from iot_console.core.models import Device
+from iot_console.core.store import DeviceStore
+from iot_console.core.tree import DEVICE, GROUP, TreeService
 
 
 @pytest.fixture

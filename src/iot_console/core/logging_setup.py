@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Union
 
 LEVELS = ("debug", "info", "warning", "error")
-ROOT_NAME = "device_console"
+ROOT_NAME = "iot_console"
 
 
 class JsonFormatter(logging.Formatter):

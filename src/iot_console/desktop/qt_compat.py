@@ -3,7 +3,7 @@
 PyQt6 is preferred. PyQt5 (Qt 5.15) is used only when PyQt6 or its WebEngine
 cannot be imported, for example on Windows Server 2012 / 2012 R2.
 
-Set DEVICE_CONSOLE_QT_API=pyqt5 or pyqt6 to force one of them (used by tests).
+Set IOT_CONSOLE_QT_API=pyqt5 or pyqt6 to force one of them (used by tests).
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-_FORCED = os.environ.get("DEVICE_CONSOLE_QT_API", "").strip().lower()
+_FORCED = os.environ.get("IOT_CONSOLE_QT_API", "").strip().lower()
 
 QT_API: str
 QtCore: Any

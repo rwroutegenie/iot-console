@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, List, Optional
 
 from ..core.logging_setup import configure_logging
-from ..core.settings import Settings, SettingsFile, default_data_dir
+from ..core.settings import OLD_APP_DIR_NAME, Settings, SettingsFile, default_data_dir, migrate_data_dir
 from ..core.store import DeviceStore
 from ..core.vault import CredentialVault, NullVault, PassphraseVault, WrongPassphraseError
 from .qt_compat import QT_API, QtGui, create_application, qenum
@@ -57,23 +57,26 @@ def unlock_vault(path: Path) -> CredentialVault:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Device Web Console")
+    parser = argparse.ArgumentParser(description="IoT Console")
     parser.add_argument("--data-dir", default="", help="Folder for the database, vault and settings")
     parser.add_argument("--log-level", default="")
     args = parser.parse_args(argv)
 
-    data_dir = Path(args.data_dir) if args.data_dir else default_data_dir()
+    if args.data_dir:
+        data_dir = Path(args.data_dir)
+    else:
+        data_dir = migrate_data_dir(default_data_dir(), default_data_dir(OLD_APP_DIR_NAME))
     data_dir.mkdir(parents=True, exist_ok=True)
     settings_file = SettingsFile(data_dir / "settings.json")
     settings: Settings = settings_file.load()
     level = args.log_level or settings.log_level
-    log_file = settings.log_file or str(data_dir / "logs" / "device-console.log")
+    log_file = settings.log_file or str(data_dir / "logs" / "iot-console.log")
     configure_logging(level, log_file)
-    log = logging.getLogger("device_console.desktop")
+    log = logging.getLogger("iot_console.desktop")
     log.info("starting with %s", QT_API)
 
     app = create_application(sys.argv[:1])
-    app.setApplicationName("Device Web Console")
+    app.setApplicationName("IoT Console")
     apply_theme(app, settings.theme)
     vault = unlock_vault(data_dir / "vault.json")
     store = DeviceStore(data_dir / "devices.db")

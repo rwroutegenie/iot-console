@@ -1,5 +1,5 @@
-from device_console.core.discovery import classify, instance_name, make_found
-from device_console.core.models import DeviceType
+from iot_console.core.discovery import classify, instance_name, make_found
+from iot_console.core.models import DeviceType
 
 
 def test_classify_by_service_type():

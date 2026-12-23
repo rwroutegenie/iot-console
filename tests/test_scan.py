@@ -4,8 +4,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-import device_console.core.scan as scan
-from device_console.core.models import DeviceType
+import iot_console.core.scan as scan
+from iot_console.core.models import DeviceType
 
 
 def test_parse_subnet_lists_hosts():

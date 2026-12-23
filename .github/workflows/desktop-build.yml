@@ -18,25 +18,25 @@ jobs:
             python: "3.12"
             qt: pyqt6
             requirements: requirements-desktop.txt
-            asset: DeviceConsole-windows-x64
+            asset: IoTConsole-windows-x64
           - label: windows-LEGACY-win2012-pyqt5
             os: windows-latest
             python: "3.8"
             qt: pyqt5
             requirements: requirements-legacy.txt
-            asset: DeviceConsole-LEGACY-win2012-pyqt5-x64
+            asset: IoTConsole-LEGACY-win2012-pyqt5-x64
           - label: macos
             os: macos-latest
             python: "3.12"
             qt: pyqt6
             requirements: requirements-desktop.txt
-            asset: DeviceConsole-macos
+            asset: IoTConsole-macos
           - label: linux-x64
             os: ubuntu-22.04
             python: "3.12"
             qt: pyqt6
             requirements: requirements-desktop.txt
-            asset: DeviceConsole-linux-x64
+            asset: IoTConsole-linux-x64
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -54,13 +54,13 @@ jobs:
           pip install pytest
           QT_QPA_PLATFORM=offscreen python -m pytest tests/test_store.py tests/test_tree.py tests/test_vault.py tests/test_help.py
       - name: Build
-        run: python packaging/build_desktop.py --name DeviceConsole --qt ${{ matrix.qt }}
+        run: python packaging/build_desktop.py --name IoTConsole --qt ${{ matrix.qt }}
       - name: Package
         shell: bash
         run: |
           cd dist
           if [ "$RUNNER_OS" = "Windows" ]; then
-            7z a "../${{ matrix.asset }}.zip" DeviceConsole
+            7z a "../${{ matrix.asset }}.zip" IoTConsole
           else
             zip -r "../${{ matrix.asset }}.zip" .
           fi

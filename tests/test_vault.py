@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from device_console.core.models import Device
-from device_console.core.vault import (
+from iot_console.core.models import Device
+from iot_console.core.vault import (
     Credentials,
     PassphraseVault,
     VaultLockedError,

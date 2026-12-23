@@ -5,7 +5,7 @@ from typing import Dict, Iterator
 
 import pytest
 
-from device_console.core.identify import (
+from iot_console.core.identify import (
     ResolveError,
     identify_esphome,
     identify_shelly,
@@ -13,7 +13,7 @@ from device_console.core.identify import (
     identify_wled,
     resolve_identity,
 )
-from device_console.core.models import DeviceType
+from iot_console.core.models import DeviceType
 
 WLED_INFO = {"ver": "0.14.0", "leds": {"count": 30}, "name": "Lounge strip", "mac": "aabbccddeeff"}
 SHELLY_GEN1 = {"type": "SHSW-1", "mac": "AABBCCDDEEFF", "auth": False}

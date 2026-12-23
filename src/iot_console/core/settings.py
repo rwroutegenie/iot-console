@@ -12,10 +12,12 @@ from typing import Any, Mapping, Union
 from .logging_setup import LEVELS
 
 THEMES = ("system", "light", "dark")
+APP_DIR_NAME = "IoTConsole"
+OLD_APP_DIR_NAME = "DeviceConsole"
 
 
-def default_data_dir(app_name: str = "DeviceConsole") -> Path:
-    override = os.environ.get("DEVICE_CONSOLE_DATA")
+def default_data_dir(app_name: str = APP_DIR_NAME) -> Path:
+    override = os.environ.get("IOT_CONSOLE_DATA")
     if override:
         return Path(override)
     home = Path.home()
@@ -26,6 +28,21 @@ def default_data_dir(app_name: str = "DeviceConsole") -> Path:
     else:
         base = Path(os.environ.get("XDG_DATA_HOME", str(home / ".local" / "share")))
     return base / app_name
+
+
+def migrate_data_dir(new: Path, old: Path) -> Path:
+    """Move the data folder from before the app was renamed. Returns the folder to use.
+
+    If the move fails (for example the old app is still open), the old folder
+    stays in use so that no devices or passwords seem to vanish.
+    """
+    if new.exists() or not old.is_dir():
+        return new
+    try:
+        old.rename(new)
+    except OSError:
+        return old
+    return new
 
 
 @dataclass
