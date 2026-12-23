@@ -15,7 +15,7 @@
 
 ## Discovery
 
-Automatic discovery (mDNS `_http._tcp` and `_esphomelib._tcp`) is planned but not in version 0.1. Add devices by hand.
+File > Discover devices scans with mDNS (`_wled`, `_esphomelib`, `_shelly` and `_http` services whose name starts with wled, tasmota, esphome or shelly). mDNS does not cross subnets or VLANs, and firewalls often block UDP 5353. If nothing is found, add the device by hand and use **Resolve hostname**.
 
 ## Logs
 

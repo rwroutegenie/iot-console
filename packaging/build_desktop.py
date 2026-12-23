@@ -38,6 +38,8 @@ def command(name: str, qt: str) -> List[str]:
         excluded,
         "--collect-submodules",
         "device_console",
+        "--collect-submodules",
+        "zeroconf",
         str(entry),
     ]
 

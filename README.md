@@ -39,4 +39,4 @@ The legacy build uses Python 3.8 and PyQt5 5.15 (`requirements-legacy.txt`). Pyt
 
 ## Not yet done
 
-mDNS discovery, and Tasmota, ESPHome and Shelly testing (only WLED has been tried on a real device).
+Tasmota, ESPHome and Shelly testing on real devices (only WLED has been tried), including the new mDNS discovery and Resolve hostname.

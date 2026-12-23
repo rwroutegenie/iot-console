@@ -52,32 +52,39 @@ class DeviceTreeView(QtWidgets.QTreeView):
         self.setDefaultDropAction(qenum(Qt, "DropAction", "MoveAction"))
         self.setContextMenuPolicy(qenum(Qt, "ContextMenuPolicy", "CustomContextMenu"))
         self.setEditTriggers(qenum(QtWidgets.QAbstractItemView, "EditTrigger", "NoEditTriggers"))
+        self._expanded: Set[str] = set()
+        self._known: Set[str] = set()
+        self._applying = False
+        self.expanded.connect(self._on_expanded)
+        self.collapsed.connect(self._on_collapsed)
 
-    def expanded_groups(self) -> Set[str]:
-        found: Set[str] = set()
+    def _on_expanded(self, index: Any) -> None:
+        if not self._applying:
+            self._expanded.add(str(index.data(ROLE_ID)))
+
+    def _on_collapsed(self, index: Any) -> None:
+        if not self._applying:
+            self._expanded.discard(str(index.data(ROLE_ID)))
+
+    def apply_expansion(self) -> None:
+        """Re-open the groups the user left open; groups seen for the first time start open."""
+        self._applying = True
+        try:
+            self._visit(self.rootIndex())
+        finally:
+            self._applying = False
+
+    def _visit(self, parent: Any) -> None:
         model = self.model()
-
-        def visit(parent: Any) -> None:
-            for row in range(model.rowCount(parent)):
-                index = model.index(row, 0, parent)
-                if self.isExpanded(index):
-                    found.add(str(index.data(ROLE_ID)))
-                visit(index)
-
-        visit(self.rootIndex())
-        return found
-
-    def restore_expanded(self, ids: Set[str]) -> None:
-        model = self.model()
-
-        def visit(parent: Any) -> None:
-            for row in range(model.rowCount(parent)):
-                index = model.index(row, 0, parent)
-                if str(index.data(ROLE_ID)) in ids:
-                    self.setExpanded(index, True)
-                visit(index)
-
-        visit(self.rootIndex())
+        for row in range(model.rowCount(parent)):
+            index = model.index(row, 0, parent)
+            if str(index.data(ROLE_KIND)) == GROUP:
+                group_id = str(index.data(ROLE_ID))
+                if group_id not in self._known:
+                    self._known.add(group_id)
+                    self._expanded.add(group_id)
+                self.setExpanded(index, group_id in self._expanded)
+            self._visit(index)
 
     def node_at(self, index: Any) -> Optional[Dict[str, str]]:
         if not index.isValid():

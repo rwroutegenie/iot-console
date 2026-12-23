@@ -16,7 +16,7 @@ from ..core.store import DeviceStore, NotFoundError
 from ..core.tree import DEVICE, GROUP, TreeService
 from ..core.vault import CredentialVault, PassphraseVault
 from .browser_pane import BrowserPane
-from .dialogs import DeviceDialog, HelpDialog, SettingsDialog
+from .dialogs import DeviceDialog, DiscoveryDialog, HelpDialog, SettingsDialog
 from .qt_compat import (
     QAction,
     QShortcut,
@@ -118,6 +118,7 @@ class MainWindow(QtWidgets.QMainWindow):
         file_menu = self.menuBar().addMenu("&File")
         file_menu.addAction(self._action("New &device...", "Ctrl+N", lambda: self.edit_device(None)))
         file_menu.addAction(self._action("New &group...", "Ctrl+Shift+N", lambda: self.add_group(None)))
+        file_menu.addAction(self._action("Disc&over devices...", "Ctrl+Shift+D", self.discover_devices))
         file_menu.addSeparator()
         file_menu.addAction(self._action("&Settings...", "Ctrl+,", self.show_settings))
         file_menu.addSeparator()
@@ -148,11 +149,8 @@ class MainWindow(QtWidgets.QMainWindow):
     # ----- tree -----
 
     def reload_tree(self) -> None:
-        expanded = self.view.expanded_groups()
         self.model.reload(self.tree.build(), self.states_with_connections())
-        self.view.restore_expanded(expanded)
-        if not expanded:
-            self.view.expandAll()
+        self.view.apply_expansion()
 
     def states_with_connections(self) -> Dict[str, str]:
         merged = dict(self.states)
@@ -225,7 +223,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def edit_device(self, device: Optional[Device], default_group: Optional[str] = None) -> None:
         can_store = isinstance(self.vault, PassphraseVault) and self.vault.unlocked
         credentials = self.vault.get(device.credentials_ref) if device and device.credentials_ref else None
-        dialog = DeviceDialog(self.tree.build(), device, credentials, default_group, can_store, self)
+        timeout = min(float(self.settings.network_timeout), 5.0)
+        dialog = DeviceDialog(self.tree.build(), device, credentials, default_group, can_store, self, timeout)
         if not exec_dialog(dialog):
             return
         new_device = dialog.result_device()
@@ -239,6 +238,25 @@ class MainWindow(QtWidgets.QMainWindow):
             self._warn(str(exc))
         self.reload_tree()
         self.refresh_all_status()
+
+    def discover_devices(self) -> None:
+        known = [device.host for device in self.store.list_devices()]
+        dialog = DiscoveryDialog(self.tree.build(), known, self)
+        if not exec_dialog(dialog):
+            return
+        group_id = dialog.selected_group()
+        added = 0
+        for found in dialog.selected():
+            device = Device(name=found.name, host=found.host, type=found.type, port=found.port, group_id=group_id)
+            try:
+                self.tree.add_device(device)
+                added += 1
+            except ValueError as exc:
+                self._warn("{}: {}".format(found.name, exc))
+        if added:
+            self.statusBar().showMessage("Added {} device(s)".format(added), 5000)
+            self.reload_tree()
+            self.refresh_all_status()
 
     def _save_credentials(self, device: Device, credentials: Any) -> None:
         if not isinstance(self.vault, PassphraseVault) or not self.vault.unlocked:
@@ -321,6 +339,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if node is None:
             menu.addAction(self._action("Add group...", None, lambda: self.add_group(None)))
             menu.addAction(self._action("Add device...", None, lambda: self.edit_device(None)))
+            menu.addAction(self._action("Discover devices...", None, self.discover_devices))
         elif node["kind"] == DEVICE:
             menu.addAction(self._action("Connect", None, self.connect_selected))
             menu.addAction(self._action("Disconnect", None, self.disconnect_selected))

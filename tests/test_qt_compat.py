@@ -86,7 +86,7 @@ def test_tree_model_and_dialog_smoke():
         "from device_console.core.store import DeviceStore\n"
         "from device_console.core.tree import TreeService\n"
         "from device_console.desktop.tree_widget import DeviceTreeModel, DeviceTreeView\n"
-        "from device_console.desktop.dialogs import DeviceDialog, HelpDialog\n"
+        "from device_console.desktop.dialogs import DeviceDialog, DiscoveryDialog, HelpDialog\n"
         "store = DeviceStore(':memory:')\n"
         "tree = TreeService(store)\n"
         "group = tree.add_group('Lounge')\n"
@@ -97,11 +97,52 @@ def test_tree_model_and_dialog_smoke():
         "view = DeviceTreeView()\n"
         "view.setModel(model)\n"
         "device_dialog = DeviceDialog(tree.build())\n"
+        "assert device_dialog.resolve_button.text() == 'Resolve hostname'\n"
+        "discovery = DiscoveryDialog(tree.build(), [])\n"
+        "assert discovery.list.count() == 0\n"
         "help_dialog = HelpDialog()\n"
         "assert help_dialog.pages.count() >= 7\n"
         "print('ok', flush=True)\n"
         "import os\n"
         "os._exit(0)  # skip Qt teardown ordering crashes at interpreter exit\n"
+    )
+    result = run_python(code)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().endswith("ok")
+
+
+def test_tree_keeps_collapsed_groups_collapsed_across_reloads():
+    if not available("PyQt6.QtWebEngineWidgets") and not available("PyQt5.QtWebEngineWidgets"):
+        pytest.skip("no Qt binding installed")
+    code = (
+        "from device_console.desktop.qt_compat import create_application\n"
+        "app = create_application([])\n"
+        "from device_console.core.models import Device\n"
+        "from device_console.core.store import DeviceStore\n"
+        "from device_console.core.tree import TreeService\n"
+        "from device_console.desktop.tree_widget import DeviceTreeModel, DeviceTreeView\n"
+        "store = DeviceStore(':memory:')\n"
+        "tree = TreeService(store)\n"
+        "group = tree.add_group('Lounge')\n"
+        "tree.add_device(Device(name='Strip', host='10.0.0.5', group_id=group.id))\n"
+        "model = DeviceTreeModel()\n"
+        "view = DeviceTreeView()\n"
+        "view.setModel(model)\n"
+        "def reload():\n"
+        "    model.reload(tree.build(), {})\n"
+        "    view.apply_expansion()\n"
+        "reload()\n"
+        "index = model.index(0, 0)\n"
+        "assert view.isExpanded(index)\n"
+        "view.collapse(index)\n"
+        "reload()\n"
+        "assert not view.isExpanded(model.index(0, 0))\n"
+        "view.expand(model.index(0, 0))\n"
+        "reload()\n"
+        "assert view.isExpanded(model.index(0, 0))\n"
+        "print('ok', flush=True)\n"
+        "import os\n"
+        "os._exit(0)\n"
     )
     result = run_python(code)
     assert result.returncode == 0, result.stderr

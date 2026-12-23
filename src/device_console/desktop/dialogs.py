@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Tuple
+import threading
+from typing import Any, Callable, List, Optional, Tuple
 
 from .. import helpdocs
+from ..core.discovery import DiscoveryUnavailable, Found, discover
+from ..core.identify import Identity, ResolveError, resolve_identity
 from ..core.logging_setup import LEVELS
 from ..core.models import SCHEMES, Device, DeviceType
 from ..core.settings import THEMES, Settings
 from ..core.tree import GROUP, TreeNode
 from ..core.vault import Credentials
-from .qt_compat import Qt, QtWidgets, exec_dialog, qenum
+from .qt_compat import Qt, QtCore, QtWidgets, Signal, exec_dialog, qenum
 
 _OK = qenum(QtWidgets.QDialogButtonBox, "StandardButton", "Ok")
 _CANCEL = qenum(QtWidgets.QDialogButtonBox, "StandardButton", "Cancel")
@@ -37,6 +40,28 @@ def group_choices(roots: List[TreeNode]) -> List[Tuple[Optional[str], str]]:
     return choices
 
 
+class BackgroundTask(QtCore.QObject):
+    """Runs one function on a thread and reports back on the UI thread."""
+
+    finished = Signal(object, str)
+
+    def __init__(self, parent: Any = None) -> None:
+        super().__init__(parent)
+
+    def start(self, work: Callable[[], Any]) -> None:
+        threading.Thread(target=self._run, args=(work,), daemon=True).start()
+
+    def _run(self, work: Callable[[], Any]) -> None:
+        try:
+            result, error = work(), ""
+        except (ResolveError, DiscoveryUnavailable) as exc:
+            result, error = None, str(exc)
+        try:
+            self.finished.emit(result, error)
+        except RuntimeError:
+            return  # the dialog was closed while the work was running
+
+
 class DeviceDialog(QtWidgets.QDialog):
     def __init__(
         self,
@@ -46,10 +71,14 @@ class DeviceDialog(QtWidgets.QDialog):
         default_group: Optional[str] = None,
         can_store_credentials: bool = True,
         parent: Any = None,
+        timeout: float = 4.0,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Edit device" if device else "Add device")
         self._device = device
+        self._timeout = timeout
+        self._task = BackgroundTask(self)
+        self._task.finished.connect(self._on_resolved)
         self.name = QtWidgets.QLineEdit()
         self.type = QtWidgets.QComboBox()
         for item in DeviceType:
@@ -76,7 +105,16 @@ class DeviceDialog(QtWidgets.QDialog):
         form = QtWidgets.QFormLayout()
         form.addRow("Name", self.name)
         form.addRow("Type", self.type)
-        form.addRow("Host / IP", self.host)
+        self.resolve_button = QtWidgets.QPushButton("Resolve hostname")
+        self.resolve_button.setToolTip("Ask the device for its hostname, type and name")
+        self.resolve_button.clicked.connect(self._resolve)
+        host_row = QtWidgets.QHBoxLayout()
+        host_row.addWidget(self.host, 1)
+        host_row.addWidget(self.resolve_button)
+        form.addRow("Host / IP", host_row)
+        self.resolved = QtWidgets.QLabel()
+        self.resolved.setWordWrap(True)
+        form.addRow("", self.resolved)
         form.addRow("Port", self.port)
         form.addRow("Scheme", self.scheme)
         form.addRow("Path", self.path)
@@ -107,6 +145,35 @@ class DeviceDialog(QtWidgets.QDialog):
             self.username.setText(credentials.username)
             self.password.setText(credentials.password)
 
+    def _resolve(self) -> None:
+        host = self.host.text().strip()
+        if not host:
+            self.resolved.setText("Type an IP address first.")
+            return
+        port = self.port.value()
+        scheme = self.scheme.currentText()
+        credentials = self.result_credentials()
+        timeout = self._timeout
+        self.resolve_button.setEnabled(False)
+        self.resolved.setText("Asking {} ...".format(host))
+        self._task.start(lambda: resolve_identity(host, port, scheme, timeout, credentials))
+
+    def _on_resolved(self, identity: Optional[Identity], error: str) -> None:
+        self.resolve_button.setEnabled(True)
+        if identity is None:
+            self.resolved.setText(error or "No answer.")
+            return
+        parts = ["Hostname: {}".format(identity.hostname or "(unknown)")]
+        if identity.type != DeviceType.GENERIC:
+            parts.append("type {}".format(identity.type.label))
+            self.type.setCurrentIndex(max(0, self.type.findData(identity.type.value)))
+        if identity.name:
+            parts.append('name "{}"'.format(identity.name))
+        suggestion = identity.name or identity.hostname
+        if suggestion and not self.name.text().strip():
+            self.name.setText(suggestion)
+        self.resolved.setText(", ".join(parts) + " (" + identity.source + ")")
+
     def accept(self) -> None:
         try:
             self.result_device().validate()
@@ -136,6 +203,86 @@ class DeviceDialog(QtWidgets.QDialog):
         if not self.username.text() and not self.password.text():
             return None
         return Credentials(self.username.text(), self.password.text())
+
+
+class DiscoveryDialog(QtWidgets.QDialog):
+    """Scan the network with mDNS and let the user pick devices to add."""
+
+    def __init__(
+        self,
+        roots: List[TreeNode],
+        known_hosts: List[str],
+        parent: Any = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Discover devices")
+        self._known = set(known_hosts)
+        self._found: List[Found] = []
+        self._task = BackgroundTask(self)
+        self._task.finished.connect(self._on_done)
+        self.status = QtWidgets.QLabel("Click Scan to look for WLED, Tasmota, ESPHome and Shelly devices.")
+        self.status.setWordWrap(True)
+        self.list = QtWidgets.QListWidget()
+        self.scan_button = QtWidgets.QPushButton("Scan")
+        self.scan_button.clicked.connect(self._scan)
+        self.group = QtWidgets.QComboBox()
+        for group_id, label in group_choices(roots):
+            self.group.addItem(label, group_id)
+        bottom = QtWidgets.QHBoxLayout()
+        bottom.addWidget(QtWidgets.QLabel("Add to group"))
+        bottom.addWidget(self.group, 1)
+        bottom.addWidget(self.scan_button)
+        box = QtWidgets.QDialogButtonBox(_OK | _CANCEL)
+        box.button(_OK).setText("Add selected")
+        box.accepted.connect(self.accept)
+        box.rejected.connect(self.reject)
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.addWidget(self.status)
+        layout.addWidget(self.list)
+        layout.addLayout(bottom)
+        layout.addWidget(box)
+        self.resize(520, 420)
+
+    def _scan(self) -> None:
+        self.scan_button.setEnabled(False)
+        self.list.clear()
+        self.status.setText("Scanning for a few seconds ...")
+        self._task.start(discover)
+
+    def _on_done(self, found: Optional[List[Found]], error: str) -> None:
+        self.scan_button.setEnabled(True)
+        self.list.clear()
+        self._found = list(found or [])
+        if error:
+            self.status.setText(error)
+            return
+        checked = qenum(Qt, "CheckState", "Checked")
+        unchecked = qenum(Qt, "CheckState", "Unchecked")
+        for item in self._found:
+            known = item.host in self._known
+            label = "{}   {}:{}   {}".format(item.name, item.host, item.port, item.type.label)
+            if known:
+                label += "   (already added)"
+            row = QtWidgets.QListWidgetItem(label)
+            flags = row.flags() | qenum(Qt, "ItemFlag", "ItemIsUserCheckable")
+            if known:
+                flags = flags & ~qenum(Qt, "ItemFlag", "ItemIsEnabled")
+            row.setFlags(flags)
+            row.setCheckState(unchecked if known else checked)
+            self.list.addItem(row)
+        self.status.setText("Found {} device(s).".format(len(self._found)) if self._found else "No devices found.")
+
+    def selected(self) -> List[Found]:
+        checked = qenum(Qt, "CheckState", "Checked")
+        chosen: List[Found] = []
+        for row in range(self.list.count()):
+            if self.list.item(row).checkState() == checked:
+                chosen.append(self._found[row])
+        return chosen
+
+    def selected_group(self) -> Optional[str]:
+        value = self.group.currentData()
+        return None if value is None else str(value)
 
 
 class SettingsDialog(QtWidgets.QDialog):
@@ -285,6 +432,7 @@ def ask_passphrase(creating: bool, parent: Any = None, error: str = "") -> Optio
 
 __all__ = [
     "DeviceDialog",
+    "DiscoveryDialog",
     "HelpDialog",
     "SettingsDialog",
     "Qt",
