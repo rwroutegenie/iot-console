@@ -45,9 +45,12 @@ python -m device_console.addon --port 8099 --data-dir ./data
 
 After editing anything in `help/`, regenerate the add-on docs: `python tools/build_docs.py` (CI fails if `DOCS.md` is stale).
 
-## Before you publish
+## Adding it to Home Assistant
 
-* Replace `OWNER` in `repository.yaml` and `device-console/config.yaml` with your GitHub account and repository.
+In Home Assistant: Settings, Add-ons, Add-on Store, the three-dot menu, Repositories, then add `https://github.com/rwroutegenie/device-console`. To ship a change, bump `version` in `device-console/config.yaml` and `device_console/__init__.py` together (a test checks they match), push, then use Check for updates in the add-on store.
+
+## Notes
+
 * Check the base image tags in `device-console/build.yaml` against the current Home Assistant base images; the CI add-on build for all three architectures will tell you.
 
 ## Windows Server 2012 / 2012 R2
