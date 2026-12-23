@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-APP_DIR = Path(__file__).resolve().parents[1] / "device-console" / "app"
+APP_DIR = Path(__file__).resolve().parents[1] / "src"
 
 UI_MODULES = [
     "device_console.desktop.qt_compat",
@@ -98,7 +98,7 @@ def test_tree_model_and_dialog_smoke():
         "view.setModel(model)\n"
         "device_dialog = DeviceDialog(tree.build())\n"
         "help_dialog = HelpDialog()\n"
-        "assert help_dialog.pages.count() >= 9\n"
+        "assert help_dialog.pages.count() >= 7\n"
         "print('ok', flush=True)\n"
         "import os\n"
         "os._exit(0)  # skip Qt teardown ordering crashes at interpreter exit\n"

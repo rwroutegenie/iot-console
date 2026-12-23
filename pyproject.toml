@@ -5,27 +5,23 @@ description = "Manage smart devices through their own web UIs"
 requires-python = ">=3.8"
 dependencies = ["cryptography"]
 
-[project.optional-dependencies]
-addon = ["aiohttp"]
-
 [project.scripts]
 device-console = "device_console.desktop.app:main"
 
 [tool.setuptools.packages.find]
-where = ["device-console/app"]
+where = ["src"]
 
 [tool.setuptools.package-data]
-device_console = ["help/*.md", "addon/static/*"]
+device_console = ["help/*.md"]
 
 [tool.pytest.ini_options]
-pythonpath = ["device-console/app"]
+pythonpath = ["src"]
 testpaths = ["tests"]
-asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-src = ["device-console/app", "tests", "tools", "packaging"]
+src = ["src", "tests", "packaging"]
 
 [tool.ruff.lint]
 # E701/E702/E703 enforce one statement per line.
@@ -33,8 +29,8 @@ select = ["E", "F", "I", "B", "E701", "E702", "E703"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["device-console/app", "tools", "packaging"]
-mypy_path = "device-console/app"
+files = ["src", "packaging"]
+mypy_path = "src"
 warn_unused_ignores = true
 disallow_untyped_defs = true
 check_untyped_defs = true

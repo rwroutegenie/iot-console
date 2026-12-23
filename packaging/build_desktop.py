@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import List
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "device-console" / "app"
+APP = ROOT / "src"
 
 
 def command(name: str, qt: str) -> List[str]:
@@ -36,8 +36,6 @@ def command(name: str, qt: str) -> List[str]:
         "{}{}{}".format(help_dir, os.pathsep, "device_console/help"),
         "--exclude-module",
         excluded,
-        "--exclude-module",
-        "aiohttp",
         "--collect-submodules",
         "device_console",
         str(entry),

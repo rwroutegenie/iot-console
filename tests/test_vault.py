@@ -5,7 +5,6 @@ import pytest
 from device_console.core.models import Device
 from device_console.core.vault import (
     Credentials,
-    OptionsVault,
     PassphraseVault,
     VaultLockedError,
     WrongPassphraseError,
@@ -58,16 +57,3 @@ def test_delete_entry(tmp_path):
     vault.delete("a")
     assert vault.get("a") is None
     assert json.loads((tmp_path / "v.json").read_text())["entries"] == {}
-
-
-def test_options_vault():
-    vault = OptionsVault(
-        {
-            "default_username": "root",
-            "default_password": "x",
-            "device_credentials": [{"name": "garage", "username": "g", "password": "gp"}],
-        }
-    )
-    assert vault.get("garage") == Credentials("g", "gp")
-    assert vault.default() == Credentials("root", "x")
-    assert OptionsVault({}).default() is None

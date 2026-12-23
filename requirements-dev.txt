@@ -1,8 +1,4 @@
--r device-console/requirements.txt
-PyQt6>=6.6
-PyQt6-WebEngine>=6.6
+-r requirements-desktop.txt
 pytest>=8
-pytest-aiohttp>=1.0
-pytest-asyncio>=0.23
 ruff>=0.5
 mypy>=1.10

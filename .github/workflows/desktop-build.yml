@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           pip install pytest
-          QT_QPA_PLATFORM=offscreen python -m pytest tests/test_store.py tests/test_tree.py tests/test_vault.py tests/test_proxy_rewrite.py tests/test_help.py
+          QT_QPA_PLATFORM=offscreen python -m pytest tests/test_store.py tests/test_tree.py tests/test_vault.py tests/test_help.py
       - name: Build
         run: python packaging/build_desktop.py --name DeviceConsole --qt ${{ matrix.qt }}
       - name: Package

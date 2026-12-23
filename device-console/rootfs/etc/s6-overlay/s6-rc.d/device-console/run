@@ -1,4 +1,0 @@
-#!/usr/bin/with-contenv bashio
-# shellcheck shell=bash
-bashio::log.info "Starting Device Web Console"
-exec python3 -m device_console.addon
