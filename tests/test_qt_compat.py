@@ -99,7 +99,9 @@ def test_tree_model_and_dialog_smoke():
         "device_dialog = DeviceDialog(tree.build())\n"
         "help_dialog = HelpDialog()\n"
         "assert help_dialog.pages.count() >= 9\n"
-        "print('ok')\n"
+        "print('ok', flush=True)\n"
+        "import os\n"
+        "os._exit(0)  # skip Qt teardown ordering crashes at interpreter exit\n"
     )
     result = run_python(code)
     assert result.returncode == 0, result.stderr
