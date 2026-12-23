@@ -6,10 +6,10 @@ Device Web Console installs from a GitHub repository added to Home Assistant as 
 2. Click the **⋮** menu (top right) and choose **Repositories**.
 3. Paste the repository URL (for example `https://github.com/rwroutegenie/device-console`) and click **Add**, then **Close**.
 4. Reload the store page. **Device Web Console** appears under the new repository.
-5. Open it, click **Install**, then **Start**. Enable **Start on boot** and **Watchdog**.
+5. Open it, click **Install**, then **Start**. Enable **Start on boot**.
 6. Enable **Show in sidebar**. The console opens inside Home Assistant through ingress.
 
-The add-on runs as a supervised service. Home Assistant calls its `/health` endpoint and restarts it if the check fails.
+The add-on runs as a supervised service. The container has a Docker health check on its `/health` endpoint, and s6 restarts the service if it exits. (Home Assistant's own `watchdog` option is obsolete, so it is not used.) Supported architectures are amd64 and aarch64; Home Assistant dropped armv7 in 2025.12.
 
 ## Add-on options
 
