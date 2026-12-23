@@ -10,6 +10,7 @@ from ..core.discovery import DiscoveryUnavailable, Found, discover
 from ..core.identify import Identity, ResolveError, resolve_identity
 from ..core.logging_setup import LEVELS
 from ..core.models import SCHEMES, Device, DeviceType
+from ..core.scan import local_subnet, parse_subnet, scan_subnet
 from ..core.settings import THEMES, Settings
 from ..core.tree import GROUP, TreeNode
 from ..core.vault import Credentials
@@ -241,6 +242,7 @@ class DiscoveryDialog(QtWidgets.QDialog):
         layout.addWidget(self.list)
         layout.addLayout(bottom)
         layout.addWidget(box)
+        self._layout = layout
         self.resize(520, 420)
 
     def _scan(self) -> None:
@@ -283,6 +285,71 @@ class DiscoveryDialog(QtWidgets.QDialog):
     def selected_group(self) -> Optional[str]:
         value = self.group.currentData()
         return None if value is None else str(value)
+
+
+class ScanDialog(DiscoveryDialog):
+    """Probe every address in a subnet and identify what answers."""
+
+    progress = Signal(int, int)
+
+    def __init__(
+        self,
+        roots: List[TreeNode],
+        known_hosts: List[str],
+        default_group: Optional[str] = None,
+        parent: Any = None,
+    ) -> None:
+        super().__init__(roots, known_hosts, parent)
+        self.setWindowTitle("Scan network")
+        self.status.setText("Enter a subnet and click Scan. Devices with a web page on port 80 are identified.")
+        self.subnet = QtWidgets.QLineEdit(local_subnet())
+        self.subnet.setPlaceholderText("192.168.1.0/24")
+        self.bar = QtWidgets.QProgressBar()
+        self.bar.setVisible(False)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(QtWidgets.QLabel("Subnet"))
+        row.addWidget(self.subnet, 1)
+        self._layout.insertLayout(1, row)
+        self._layout.insertWidget(2, self.bar)
+        self.progress.connect(self._on_progress)
+        self._cancel = threading.Event()
+        if default_group is not None:
+            self.group.setCurrentIndex(max(0, self.group.findData(default_group)))
+
+    def _scan(self) -> None:
+        subnet = self.subnet.text()
+        try:
+            scan_subnet_hosts = len(parse_subnet(subnet))
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        self._cancel = threading.Event()
+        cancel = self._cancel
+        self.scan_button.setEnabled(False)
+        self.list.clear()
+        self.bar.setRange(0, scan_subnet_hosts)
+        self.bar.setValue(0)
+        self.bar.setVisible(True)
+        self.status.setText("Scanning {} addresses ...".format(scan_subnet_hosts))
+        self._task.start(lambda: scan_subnet(subnet, self._emit_progress, cancel))
+
+    def _emit_progress(self, done: int, total: int) -> None:
+        try:
+            self.progress.emit(done, total)
+        except RuntimeError:
+            return
+
+    def _on_progress(self, done: int, total: int) -> None:
+        self.bar.setRange(0, total)
+        self.bar.setValue(done)
+
+    def _on_done(self, found: Optional[List[Found]], error: str) -> None:
+        self.bar.setVisible(False)
+        super()._on_done(found, error)
+
+    def done(self, result: int) -> None:
+        self._cancel.set()
+        super().done(result)
 
 
 class SettingsDialog(QtWidgets.QDialog):
@@ -433,6 +500,7 @@ def ask_passphrase(creating: bool, parent: Any = None, error: str = "") -> Optio
 __all__ = [
     "DeviceDialog",
     "DiscoveryDialog",
+    "ScanDialog",
     "HelpDialog",
     "SettingsDialog",
     "Qt",

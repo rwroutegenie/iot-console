@@ -16,7 +16,7 @@ from ..core.store import DeviceStore, NotFoundError
 from ..core.tree import DEVICE, GROUP, TreeService
 from ..core.vault import CredentialVault, PassphraseVault
 from .browser_pane import BrowserPane
-from .dialogs import DeviceDialog, DiscoveryDialog, HelpDialog, SettingsDialog
+from .dialogs import DeviceDialog, DiscoveryDialog, HelpDialog, ScanDialog, SettingsDialog
 from .qt_compat import (
     QAction,
     QShortcut,
@@ -119,6 +119,7 @@ class MainWindow(QtWidgets.QMainWindow):
         file_menu.addAction(self._action("New &device...", "Ctrl+N", lambda: self.edit_device(None)))
         file_menu.addAction(self._action("New &group...", "Ctrl+Shift+N", lambda: self.add_group(None)))
         file_menu.addAction(self._action("Disc&over devices...", "Ctrl+Shift+D", self.discover_devices))
+        file_menu.addAction(self._action("Scan &network...", "Ctrl+Shift+S", lambda: self.scan_network(None)))
         file_menu.addSeparator()
         file_menu.addAction(self._action("&Settings...", "Ctrl+,", self.show_settings))
         file_menu.addSeparator()
@@ -241,7 +242,13 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def discover_devices(self) -> None:
         known = [device.host for device in self.store.list_devices()]
-        dialog = DiscoveryDialog(self.tree.build(), known, self)
+        self._add_found(DiscoveryDialog(self.tree.build(), known, self))
+
+    def scan_network(self, default_group: Optional[str] = None) -> None:
+        known = [device.host for device in self.store.list_devices()]
+        self._add_found(ScanDialog(self.tree.build(), known, default_group, self))
+
+    def _add_found(self, dialog: Any) -> None:
         if not exec_dialog(dialog):
             return
         group_id = dialog.selected_group()
@@ -340,6 +347,7 @@ class MainWindow(QtWidgets.QMainWindow):
             menu.addAction(self._action("Add group...", None, lambda: self.add_group(None)))
             menu.addAction(self._action("Add device...", None, lambda: self.edit_device(None)))
             menu.addAction(self._action("Discover devices...", None, self.discover_devices))
+            menu.addAction(self._action("Scan network...", None, lambda: self.scan_network(None)))
         elif node["kind"] == DEVICE:
             menu.addAction(self._action("Connect", None, self.connect_selected))
             menu.addAction(self._action("Disconnect", None, self.disconnect_selected))
@@ -349,10 +357,12 @@ class MainWindow(QtWidgets.QMainWindow):
             menu.addAction(self._action("Delete", None, self.delete_selected))
             menu.addSeparator()
             menu.addAction(self._action("Refresh status", None, self.refresh_selected))
+            menu.addAction(self._action("Scan network...", None, lambda: self.scan_network(None)))
         else:
             group_id = node["id"]
             menu.addAction(self._action("Add device here...", None, lambda: self.edit_device(None, group_id)))
             menu.addAction(self._action("Add subgroup...", None, lambda: self.add_group(group_id)))
+            menu.addAction(self._action("Scan network...", None, lambda: self.scan_network(group_id)))
             menu.addSeparator()
             menu.addAction(self._action("Rename...", None, self.rename_selected))
             menu.addAction(self._action("Delete", None, self.delete_selected))
