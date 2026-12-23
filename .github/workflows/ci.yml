@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r device-console/requirements.txt pytest pytest-aiohttp pytest-asyncio PyQt5 PyQtWebEngine
+      - run: pip install -r device-console/requirements.txt pytest pytest-aiohttp pytest-asyncio PyQt5==5.15.11 PyQt5-Qt5==5.15.2 PyQtWebEngine==5.15.7 PyQtWebEngine-Qt5==5.15.2
       - name: qt_compat under PyQt5
         env:
           QT_QPA_PLATFORM: offscreen
