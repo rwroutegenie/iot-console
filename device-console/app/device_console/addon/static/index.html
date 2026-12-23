@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device Web Console</title>
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="left">
+    <div class="toolbar">
+      <button id="btn-add-group" title="Add group">+ Group</button>
+      <button id="btn-add-device" title="Add device">+ Device</button>
+      <button id="btn-refresh" title="Refresh status of all devices">&#8635;</button>
+      <button id="btn-help" title="Help">?</button>
+      <button id="btn-settings" title="Settings">&#9881;</button>
+    </div>
+    <div id="tree" role="tree"></div>
+  </aside>
+  <main id="right">
+    <div class="toolbar nav">
+      <button id="nav-back" title="Back (Alt+Left)">&#9664;</button>
+      <button id="nav-forward" title="Forward (Alt+Right)">&#9654;</button>
+      <button id="nav-reload" title="Reload (F5)">&#8635;</button>
+      <input id="address" type="text" spellcheck="false" placeholder="Select a device and double-click to connect">
+      <button id="nav-newtab" title="Open this page in a new tab (use if the proxy fails to render it)">Open in new tab</button>
+    </div>
+    <div id="stage">
+      <iframe id="frame" title="Device"></iframe>
+      <div id="placeholder">Double-click a device to connect.</div>
+    </div>
+  </main>
+</div>
+<footer id="status"><span id="st-conn">Not connected</span><span id="st-check">No status check yet</span></footer>
+
+<div id="menu" class="hidden" role="menu"></div>
+
+<dialog id="dlg-device">
+  <form method="dialog" id="form-device">
+    <h3 id="dlg-device-title">Device</h3>
+    <label>Name <input name="name" required></label>
+    <label>Type <select name="type"></select></label>
+    <label>Host / IP <input name="host" required></label>
+    <div class="row">
+      <label>Port <input name="port" type="number" min="1" max="65535" value="80"></label>
+      <label>Scheme <select name="scheme"><option>http</option><option>https</option></select></label>
+    </div>
+    <label>Path (optional) <input name="path" placeholder="/"></label>
+    <label>Group <select name="group_id"></select></label>
+    <label>Credentials reference <input name="credentials_ref" placeholder="name in add-on options"></label>
+    <label>Notes <textarea name="notes" rows="3"></textarea></label>
+    <p id="dlg-device-error" class="error"></p>
+    <div class="buttons"><button value="cancel" formnovalidate>Cancel</button><button value="ok" id="dlg-device-ok">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-help">
+  <h3>Help</h3>
+  <input id="help-search" type="search" placeholder="Search help">
+  <div id="help-body"></div>
+  <div class="buttons"><button id="help-close">Close</button></div>
+</dialog>
+
+<dialog id="dlg-settings">
+  <h3>Settings</h3>
+  <p>These values come from the add-on configuration page in Home Assistant.</p>
+  <pre id="settings-body"></pre>
+  <div class="buttons"><button id="settings-close">Close</button></div>
+</dialog>
+
+<script src="static/app.js"></script>
+</body>
+</html>

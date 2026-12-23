@@ -1,0 +1,7 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+# Arguments: exit code (256 when killed by a signal) and signal number.
+if [[ "${1}" -ne 0 && "${1}" -ne 256 ]]; then
+  bashio::log.warning "Device Web Console exited with code ${1}, s6 will restart it"
+  sleep 2
+fi

@@ -1,0 +1,41 @@
+name: Add-on
+
+on:
+  push:
+    paths:
+      - "device-console/**"
+      - "repository.yaml"
+      - ".github/workflows/addon.yml"
+  pull_request:
+    paths:
+      - "device-console/**"
+      - "repository.yaml"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Home Assistant add-on linter
+        uses: frenck/action-addon-linter@v2
+        with:
+          path: ./device-console
+
+  build:
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, aarch64, armv7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - name: Test build (not pushed)
+        uses: home-assistant/builder@master
+        with:
+          args: |
+            --test \
+            --${{ matrix.arch }} \
+            --target device-console \
+            --docker-hub local

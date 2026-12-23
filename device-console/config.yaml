@@ -1,0 +1,39 @@
+name: Device Web Console
+version: "0.1.0"
+slug: device_console
+description: Manage WLED, Tasmota, ESPHome and Shelly devices through their own web UIs.
+url: https://github.com/rwroutegenie/device-console
+arch:
+  - amd64
+  - aarch64
+  - armv7
+init: false
+startup: services
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:lan-connect
+panel_title: Device Console
+panel_admin: true
+map:
+  - addon_config:rw
+watchdog: "http://[HOST]:[PORT:8099]/health"
+options:
+  log_level: info
+  log_file: ""
+  proxy_timeout: 30
+  discovery: false
+  default_username: ""
+  default_password: ""
+  device_credentials: []
+schema:
+  log_level: list(debug|info|warning|error)
+  log_file: str?
+  proxy_timeout: int(5,300)
+  discovery: bool
+  default_username: str?
+  default_password: password?
+  device_credentials:
+    - name: str
+      username: str
+      password: password

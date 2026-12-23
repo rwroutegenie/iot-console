@@ -1,0 +1,106 @@
+import importlib.util
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+APP_DIR = Path(__file__).resolve().parents[1] / "device-console" / "app"
+
+UI_MODULES = [
+    "device_console.desktop.qt_compat",
+    "device_console.desktop.icons",
+    "device_console.desktop.tree_widget",
+    "device_console.desktop.browser_pane",
+    "device_console.desktop.dialogs",
+    "device_console.desktop.main_window",
+    "device_console.desktop.app",
+]
+
+
+def available(module: str) -> bool:
+    try:
+        return importlib.util.find_spec(module) is not None
+    except ImportError:
+        return False
+
+
+def run_python(code: str, **extra_env: str):
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(APP_DIR)
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    env.pop("DEVICE_CONSOLE_QT_API", None)
+    env.update(extra_env)
+    return subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120)
+
+
+@pytest.mark.parametrize(
+    ("api", "package", "expected"),
+    [("pyqt6", "PyQt6.QtWebEngineWidgets", "PyQt6"), ("pyqt5", "PyQt5.QtWebEngineWidgets", "PyQt5")],
+)
+def test_all_ui_modules_import(api, package, expected):
+    if not available(package):
+        pytest.skip(package + " is not installed")
+    code = (
+        "import importlib\n"
+        "for name in {!r}:\n"
+        "    importlib.import_module(name)\n"
+        "from device_console.desktop import qt_compat\n"
+        "print(qt_compat.QT_API)\n"
+    ).format(UI_MODULES)
+    result = run_python(code, DEVICE_CONSOLE_QT_API=api)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == expected
+
+
+def test_falls_back_to_pyqt5_when_pyqt6_missing():
+    if not available("PyQt5.QtWebEngineWidgets"):
+        pytest.skip("PyQt5 is not installed")
+    code = (
+        "import sys\n"
+        "sys.modules['PyQt6'] = None\n"
+        "from device_console.desktop import qt_compat\n"
+        "print(qt_compat.QT_API)\n"
+    )
+    result = run_python(code)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "PyQt5"
+
+
+def test_prefers_pyqt6():
+    if not available("PyQt6.QtWebEngineWidgets"):
+        pytest.skip("PyQt6 is not installed")
+    result = run_python("from device_console.desktop import qt_compat\nprint(qt_compat.QT_API)\n")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "PyQt6"
+
+
+def test_tree_model_and_dialog_smoke():
+    if not available("PyQt6.QtWebEngineWidgets") and not available("PyQt5.QtWebEngineWidgets"):
+        pytest.skip("no Qt binding installed")
+    code = (
+        "from device_console.desktop.qt_compat import QtWidgets\n"
+        "app = QtWidgets.QApplication([])\n"
+        "from device_console.core.models import Device\n"
+        "from device_console.core.store import DeviceStore\n"
+        "from device_console.core.tree import TreeService\n"
+        "from device_console.desktop.tree_widget import DeviceTreeModel, DeviceTreeView\n"
+        "from device_console.desktop.dialogs import DeviceDialog, HelpDialog\n"
+        "store = DeviceStore(':memory:')\n"
+        "tree = TreeService(store)\n"
+        "group = tree.add_group('Lounge')\n"
+        "tree.add_device(Device(name='Strip', host='10.0.0.5', group_id=group.id))\n"
+        "model = DeviceTreeModel()\n"
+        "model.reload(tree.build(), {})\n"
+        "assert model.rowCount() == 1 and model.item(0).rowCount() == 1\n"
+        "view = DeviceTreeView()\n"
+        "view.setModel(model)\n"
+        "device_dialog = DeviceDialog(tree.build())\n"
+        "help_dialog = HelpDialog()\n"
+        "assert help_dialog.pages.count() >= 9\n"
+        "print('ok')\n"
+    )
+    result = run_python(code)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().endswith("ok")
