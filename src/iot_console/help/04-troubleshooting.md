@@ -21,8 +21,6 @@ File > Discover devices scans with mDNS (`_wled`, `_esphomelib`, `_shelly` and `
 
 The log file is shown in Settings. By default it is `logs/iot-console.log` in the data folder (`%APPDATA%\IoTConsole` on Windows). Set the log level to `debug` for more detail.
 
-The app used to be called Device Web Console. On first start it moves the old `DeviceConsole` data folder to the new name. Close the old app first. If the folder cannot be moved, the app keeps using the old one and tries again next time.
-
 ## Scan network
 
 Right-click the tree and choose **Scan network...** (or File > Scan network, Ctrl+Shift+S). Enter a subnet such as `192.168.1.0/24` (up to 1024 hosts). Every address is checked on port 80, then WLED, Tasmota, Shelly and ESPHome devices are identified by their API. Other web servers appear as Generic. A scan can take up to a minute on a /24, and closing the dialog stops it.

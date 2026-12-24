@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, List, Optional
 
 from ..core.logging_setup import configure_logging
-from ..core.settings import OLD_APP_DIR_NAME, Settings, SettingsFile, default_data_dir, migrate_data_dir
+from ..core.settings import Settings, SettingsFile, default_data_dir
 from ..core.store import DeviceStore
 from ..core.vault import CredentialVault, NullVault, PassphraseVault, WrongPassphraseError
 from .qt_compat import QT_API, QtGui, create_application, qenum
@@ -62,10 +62,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--log-level", default="")
     args = parser.parse_args(argv)
 
-    if args.data_dir:
-        data_dir = Path(args.data_dir)
-    else:
-        data_dir = migrate_data_dir(default_data_dir(), default_data_dir(OLD_APP_DIR_NAME))
+    data_dir = Path(args.data_dir) if args.data_dir else default_data_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
     settings_file = SettingsFile(data_dir / "settings.json")
     settings: Settings = settings_file.load()
