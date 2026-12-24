@@ -31,6 +31,13 @@ mypy
 
 ## Builds
 
+On Windows, double-click `build_windows.bat` (or run `.\build_windows.ps1`). It needs 64-bit Python and [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 or newer, and writes to `compiled/`:
+
+* `compiled/IoTConsole/IoTConsole.exe`: the app. Keep the folder together.
+* `compiled/IoTConsole-Setup-<version>.exe`: the installer.
+
+Add `-Clean` to start from scratch or `-SkipInstaller` to build only the app. On a Mac, use `build_mac.command`.
+
 `desktop-build.yml` builds Windows (PyQt6), Windows legacy (PyQt5, Python 3.8, named `IoTConsole-LEGACY-win2012-pyqt5-x64`), macOS and Linux. Run it from the Actions tab or push a `v*` tag to attach the builds to a release. Signing and notarisation are manual steps, described in the help.
 
 ## Windows Server 2012 / 2012 R2

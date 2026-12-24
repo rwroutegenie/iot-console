@@ -10,6 +10,8 @@ python run_desktop.py            # run from source
 python packaging/build_desktop.py --name IoTConsole
 ```
 
+On Windows, `build_windows.bat` does all of this in one step. It builds the app and an Inno Setup installer into the `compiled` folder. The installer version comes from `__version__` in `src/iot_console/__init__.py`. On a Mac, use `build_mac.command`.
+
 The build script wraps PyInstaller and writes to `dist/`. The GitHub Actions workflow `desktop-build.yml` builds Windows (PyQt6), Windows legacy (PyQt5), macOS and Linux and attaches them to a release.
 
 ## Signing (manual)

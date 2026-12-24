@@ -9,3 +9,6 @@ dist/
 *.egg-info/
 data/
 .venv-mac/
+.venv-build/
+compiled/
+*.spec
