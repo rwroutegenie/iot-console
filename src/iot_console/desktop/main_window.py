@@ -2,21 +2,23 @@
 
 from __future__ import annotations
 
+import logging
 import time
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .. import __version__
-from ..core.models import Device
+from ..core.identify import Identity, ResolveError, resolve_identity
+from ..core.models import Device, DeviceType
 from ..core.reachability import ReachResult, check_device
 from ..core.settings import Settings, SettingsFile
 from ..core.store import DeviceStore, NotFoundError
 from ..core.tree import DEVICE, GROUP, TreeService
-from ..core.vault import CredentialVault, PassphraseVault
+from ..core.vault import Credentials, CredentialVault, PassphraseVault
 from .browser_pane import BrowserPane
-from .dialogs import DeviceDialog, DiscoveryDialog, HelpDialog, ScanDialog, SettingsDialog
+from .dialogs import BackgroundTask, DeviceDialog, DiscoveryDialog, HelpDialog, ScanDialog, SettingsDialog
 from .qt_compat import (
     QAction,
     QShortcut,
@@ -31,6 +33,8 @@ from .qt_compat import (
 from .tree_widget import DeviceTreeModel, DeviceTreeView
 
 STATE_REFRESH_MS = 60_000
+
+log = logging.getLogger("iot_console.desktop")
 
 
 class StatusChecker(QtCore.QObject):
@@ -52,6 +56,30 @@ class StatusChecker(QtCore.QObject):
 
     def shutdown(self) -> None:
         self._pool.shutdown(wait=False)
+
+
+DetectJob = Tuple[Device, Optional[Credentials]]
+
+
+def detect_all(jobs: List[DetectJob], timeout: float) -> Dict[str, Identity]:
+    """Ask several devices what they are. Those that cannot be identified are left out."""
+
+    def ask(job: DetectJob) -> Tuple[str, Optional[Identity]]:
+        device, credentials = job
+        try:
+            identity = resolve_identity(device.host, device.port, device.scheme, timeout, credentials)
+        except ResolveError as exc:
+            log.info("%s: type unknown: %s", device.host, exc)
+            return device.id, None
+        return device.id, identity
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        answers = list(pool.map(ask, jobs))
+    found: Dict[str, Identity] = {}
+    for device_id, identity in answers:
+        if identity is not None and identity.type != DeviceType.GENERIC:
+            found[device_id] = identity
+    return found
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -95,13 +123,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.timer.timeout.connect(self.refresh_all_status)
         self.timer.start(STATE_REFRESH_MS)
 
+        self._detect_task = BackgroundTask(self)
+        self._detect_task.finished.connect(self._on_detected)
+        self._detect_count = 0
+
         self._build_menus()
         self.view.doubleClicked.connect(self._on_double_click)
         self.view.customContextMenuRequested.connect(self._on_context_menu)
         self.view.dropped.connect(self._on_dropped)
         self.view.clicked.connect(self._on_clicked)
         self.browser.connection_changed.connect(self._on_connection_changed)
-        self.browser.status_message.connect(lambda text: self.statusBar().showMessage(text, 5000))
+        self.browser.status_message.connect(lambda text: self.statusBar().showMessage(text, 30_000))
         self.reload_tree()
         self.refresh_all_status()
 
@@ -130,6 +162,8 @@ class MainWindow(QtWidgets.QMainWindow):
         device_menu.addAction(self._action("D&isconnect", "Ctrl+D", self.disconnect_selected))
         device_menu.addAction(self._action("Open in e&xternal browser", "Ctrl+E", self.open_external))
         device_menu.addAction(self._action("&Refresh status", "Ctrl+R", self.refresh_selected))
+        device_menu.addAction(self._action("Detect &type", None, self.detect_selected))
+        device_menu.addAction(self._action("Detect types of all &Generic devices", None, self.detect_generic))
         device_menu.addSeparator()
         device_menu.addAction(self._action("&Edit...", "F4", self.edit_selected))
         device_menu.addAction(self._action("Re&name...", "F2", self.rename_selected))
@@ -215,6 +249,43 @@ class MainWindow(QtWidgets.QMainWindow):
     def refresh_all_status(self) -> None:
         for device in self.store.list_devices():
             self.checker.check(device)
+
+    def detect_selected(self) -> None:
+        device = self.selected_device()
+        if device is not None:
+            self._detect([device])
+
+    def detect_generic(self) -> None:
+        self._detect([device for device in self.store.list_devices() if device.type == DeviceType.GENERIC])
+
+    def _detect(self, devices: List[Device]) -> None:
+        if self._detect_count:
+            self.statusBar().showMessage("Still detecting device types ...", 5000)
+            return
+        if not devices:
+            self.statusBar().showMessage("There are no Generic devices", 5000)
+            return
+        jobs = [(device, self.vault.resolve(device)) for device in devices]
+        self._detect_count = len(jobs)
+        self.statusBar().showMessage("Detecting {} device type(s) ...".format(len(jobs)))
+        self._detect_task.start(lambda: detect_all(jobs, 5.0))
+
+    def _on_detected(self, found: Optional[Dict[str, Identity]], _error: str) -> None:
+        total = self._detect_count
+        self._detect_count = 0
+        identified = found or {}
+        for device_id, identity in identified.items():
+            try:
+                device = self.store.get_device(device_id)
+            except NotFoundError:
+                continue
+            device.type = identity.type
+            better_name = identity.name or identity.hostname
+            if device.name == device.host and better_name:
+                device.name = better_name
+            self.tree.update_device(device)
+        self.reload_tree()
+        self.statusBar().showMessage("Identified {} of {} device(s)".format(len(identified), total), 30_000)
 
     def edit_selected(self) -> None:
         device = self.selected_device()
@@ -357,6 +428,7 @@ class MainWindow(QtWidgets.QMainWindow):
             menu.addAction(self._action("Delete", None, self.delete_selected))
             menu.addSeparator()
             menu.addAction(self._action("Refresh status", None, self.refresh_selected))
+            menu.addAction(self._action("Detect type", None, self.detect_selected))
             menu.addAction(self._action("Scan network...", None, lambda: self.scan_network(None)))
         else:
             group_id = node["id"]

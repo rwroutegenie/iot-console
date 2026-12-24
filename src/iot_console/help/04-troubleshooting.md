@@ -7,6 +7,18 @@
 * Use a fixed IP or a reserved DHCP lease. mDNS names such as `device.local` do not resolve on every network.
 * If a page loads in an ordinary browser but not here, try **Open in external browser** and tell us which device and firmware it was.
 
+The status bar shows why a page failed, and the log file keeps a copy. Common reasons:
+
+* `ERR_CONNECTION_TIMED_OUT` or `ERR_ADDRESS_UNREACHABLE`: a firewall, VLAN or VPN is in the way, or the device is off.
+* `ERR_CONNECTION_REFUSED`: the port is wrong or the device has no web page.
+* `ERR_CONNECTION_RESET` or `ERR_EMPTY_RESPONSE`: something accepted the connection and then dropped it, often a firewall or security product that checks web traffic.
+
+The app always connects to devices directly and ignores the system proxy.
+
+## Device shows as Generic
+
+Right-click it and choose **Detect type**, or use Device > Detect types of all Generic devices. The log file says why a device could not be identified.
+
 ## Login issues
 
 * Add credentials in the device dialog, or set default credentials in Settings.

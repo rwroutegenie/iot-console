@@ -16,6 +16,7 @@ _FORCED = os.environ.get("IOT_CONSOLE_QT_API", "").strip().lower()
 QT_API: str
 QtCore: Any
 QtGui: Any
+QtNetwork: Any
 QtWidgets: Any
 QAction: Any
 QShortcut: Any
@@ -25,33 +26,35 @@ QWebEngineView: Any
 
 
 def _load_pyqt6() -> None:
-    global QT_API, QtCore, QtGui, QtWidgets, QAction, QShortcut
+    global QT_API, QtCore, QtGui, QtNetwork, QtWidgets, QAction, QShortcut
     global QWebEnginePage, QWebEngineProfile, QWebEngineView
     from PyQt6 import QtCore as core
     from PyQt6 import QtGui as gui
+    from PyQt6 import QtNetwork as network
     from PyQt6 import QtWidgets as widgets
     from PyQt6.QtWebEngineCore import QWebEnginePage as page
     from PyQt6.QtWebEngineCore import QWebEngineProfile as profile
     from PyQt6.QtWebEngineWidgets import QWebEngineView as view
 
     QT_API = "PyQt6"
-    QtCore, QtGui, QtWidgets = core, gui, widgets
+    QtCore, QtGui, QtNetwork, QtWidgets = core, gui, network, widgets
     QAction, QShortcut = gui.QAction, gui.QShortcut
     QWebEnginePage, QWebEngineProfile, QWebEngineView = page, profile, view
 
 
 def _load_pyqt5() -> None:
-    global QT_API, QtCore, QtGui, QtWidgets, QAction, QShortcut
+    global QT_API, QtCore, QtGui, QtNetwork, QtWidgets, QAction, QShortcut
     global QWebEnginePage, QWebEngineProfile, QWebEngineView
     from PyQt5 import QtCore as core
     from PyQt5 import QtGui as gui
+    from PyQt5 import QtNetwork as network
     from PyQt5 import QtWidgets as widgets
     from PyQt5.QtWebEngineWidgets import QWebEnginePage as page
     from PyQt5.QtWebEngineWidgets import QWebEngineProfile as profile
     from PyQt5.QtWebEngineWidgets import QWebEngineView as view
 
     QT_API = "PyQt5"
-    QtCore, QtGui, QtWidgets = core, gui, widgets
+    QtCore, QtGui, QtNetwork, QtWidgets = core, gui, network, widgets
     QAction, QShortcut = widgets.QAction, widgets.QShortcut
     QWebEnginePage, QWebEngineProfile, QWebEngineView = page, profile, view
 
@@ -113,4 +116,9 @@ def create_application(argv: Any) -> Any:
     """Create the QApplication. PyQt5 + WebEngine needs shared GL contexts set first."""
     if not IS_QT6:
         QtCore.QCoreApplication.setAttribute(qenum(Qt, "ApplicationAttribute", "AA_ShareOpenGLContexts"))
-    return QtWidgets.QApplication(argv)
+    app = QtWidgets.QApplication(argv)
+    # Devices are on the local network: connect to them directly, not through
+    # the system proxy, which usually cannot reach them.
+    no_proxy = qenum(QtNetwork.QNetworkProxy, "ProxyType", "NoProxy")
+    QtNetwork.QNetworkProxy.setApplicationProxy(QtNetwork.QNetworkProxy(no_proxy))
+    return app

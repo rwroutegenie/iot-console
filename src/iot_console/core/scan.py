@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 import socket
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -14,6 +15,8 @@ from .models import DeviceType
 
 MAX_HOSTS = 1024
 WEB_PORT = 80
+
+log = logging.getLogger("iot_console.scan")
 
 Progress = Callable[[int, int], None]
 
@@ -52,7 +55,8 @@ def probe_host(host: str, connect_timeout: float, api_timeout: float) -> Optiona
         return None
     try:
         identity = resolve_identity(host, WEB_PORT, "http", api_timeout)
-    except ResolveError:
+    except ResolveError as exc:
+        log.info("%s: type unknown: %s", host, exc)
         return Found(host, host, WEB_PORT, DeviceType.GENERIC, "scan")
     name = identity.name or identity.hostname or host
     return Found(name, host, WEB_PORT, identity.type, "scan")
@@ -62,8 +66,8 @@ def scan_subnet(
     subnet: str,
     progress: Optional[Progress] = None,
     cancel: Optional[threading.Event] = None,
-    connect_timeout: float = 0.6,
-    api_timeout: float = 3.0,
+    connect_timeout: float = 1.0,
+    api_timeout: float = 5.0,
     workers: int = 64,
 ) -> List[Found]:
     hosts = parse_subnet(subnet)

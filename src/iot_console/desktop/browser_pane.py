@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional, cast
 
@@ -21,6 +22,8 @@ from .qt_compat import (
 )
 
 _counter = itertools.count(1)
+log = logging.getLogger("iot_console.browser")
+ERR_ABORTED = -3  # Chromium: the load was replaced by another one, not a failure
 
 
 class DevicePage(QWebEnginePage):
@@ -147,7 +150,10 @@ class BrowserPane(QtWidgets.QWidget):
         session = _Session(device, view, page, profile)
         self._sessions[device.id] = session
         view.urlChanged.connect(lambda url, did=device.id: self._on_url(did, url))
-        view.loadFinished.connect(lambda ok, did=device.id: self._on_loaded(did, ok))
+        if IS_QT6:
+            page.loadingChanged.connect(lambda info, did=device.id: self._on_loading(did, info))
+        else:
+            view.loadFinished.connect(lambda ok, did=device.id: self._on_loaded(did, ok))
         view.load(QtCore.QUrl(device.start_url))
         self.show_device(device.id)
         self.address.setText(device.start_url)
@@ -222,7 +228,23 @@ class BrowserPane(QtWidgets.QWidget):
         if device_id == self._current:
             self.address.setText(url.toString())
 
+    def _on_loading(self, device_id: str, info: Any) -> None:
+        # Qt6 says why a page failed; Qt5 only says that it did.
+        if info.status() != info.LoadStatus.LoadFailedStatus or info.errorCode() == ERR_ABORTED:
+            return
+        reason = info.errorString() or "error {}".format(info.errorCode())
+        self._report_failure(device_id, reason, info.url().toString())
+
     def _on_loaded(self, device_id: str, ok: bool) -> None:
+        if not ok:
+            self._report_failure(device_id, "", "")
+
+    def _report_failure(self, device_id: str, reason: str, url: str) -> None:
         session = self._sessions.get(device_id)
-        if session is not None and not ok:
-            self.status_message.emit("{}: page failed to load".format(session.device.name))
+        if session is None:
+            return
+        message = "{}: page failed to load".format(session.device.name)
+        if reason:
+            message += " ({})".format(reason)
+        log.warning("%s %s", message, url)
+        self.status_message.emit(message)
